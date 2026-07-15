@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusFlow - Guilt-Free Revision Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom scrollbar and smooth transitions */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen">
+
+    <header class="border-b border-gray-800 bg-gray-900/50 backdrop-blur sticky top-0 z-10 px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl">⚡</span>
+            <h1 class="text-xl font-bold tracking-tight text-indigo-400">FocusFlow</h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="bg-indigo-950/50 border border-indigo-500/30 px-4 py-2 rounded-lg flex items-center gap-2">
+                <span class="text-yellow-400 font-bold">✨ <span id="total-xp">0</span> XP</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <div class="lg:col-span-2 space-y-8">
+            
+            <section class="bg-gray-800/40 border border-gray-800 p-6 rounded-2xl">
+                <h2 class="text-lg font-semibold mb-4 text-gray-300">📅 Plan Your Day</h2>
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="setDay('Today')" id="btn-today" class="day-btn py-3 px-4 rounded-xl font-medium border text-center transition bg-indigo-600 border-indigo-500 text-white">Today</button>
+                    <button onclick="setDay('Tomorrow')" id="btn-tomorrow" class="day-btn py-3 px-4 rounded-xl font-medium border text-center transition bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700">Tomorrow</button>
+                    <button onclick="setDay('Custom')" id="btn-custom" class="day-btn py-3 px-4 rounded-xl font-medium border text-center transition bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700">Custom Day</button>
+                </div>
+                <div id="custom-date-picker" class="hidden mt-4">
+                    <input type="date" id="custom-date-input" onchange="loadModulesForSelectedDay()" class="w-full bg-gray-900 border border-gray-700 rounded-xl p-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </section>
+
+            <section class="bg-gray-800/40 border border-gray-800 p-6 rounded-2xl">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-300">📚 Focus Modules</h2>
+                        <p class="text-xs text-gray-500 mt-1">Add up to 4 modules for <span id="selected-day-label" class="text-indigo-400 font-semibold">Today</span></p>
+                    </div>
+                    <span class="text-sm bg-gray-800 px-3 py-1 rounded-full border border-gray-700" id="module-count-badge">0 / 4</span>
+                </div>
+
+                <form id="add-module-form" onsubmit="addModule(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6">
+                    <input type="text" id="module-name" placeholder="Module name (e.g., Physics)" required class="md:col-span-2 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="flex gap-2">
+                        <select id="module-duration" class="bg-gray-900 border border-gray-700 rounded-xl px-3 py-3 text-white w-full focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="25">25 Mins</option>
+                            <option value="45" selected>45 Mins</option>
+                            <option value="60">60 Mins</option>
+                            <option value="90">90 Mins</option>
+                        </select>
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 rounded-xl transition">Add</button>
+                    </div>
+                </form>
+
+                <div id="modules-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    </div>
+            </section>
+
+            <section id="timer-section" class="hidden bg-gray-800/40 border-2 border-indigo-500/50 p-8 rounded-2xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 bg-indigo-500/10 text-indigo-400 text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-bl-xl border-l border-b border-indigo-500/20">
+                    Focus Session Active
+                </div>
+                
+                <div class="text-center space-y-6">
+                    <h3 class="text-xl font-medium text-gray-400" id="active-module-title">Focusing on Module</h3>
+                    
+                    <div class="text-6xl md:text-8xl font-mono font-bold tracking-tight text-white my-4" id="timer-display">
+                        45:00
+                    </div>
+
+                    <div class="flex justify-center gap-3">
+                        <button onclick="extendTimer(10)" class="bg-gray-800 hover:bg-gray-700 text-xs border border-gray-700 px-3 py-2 rounded-lg font-medium transition text-indigo-400">+10 Mins</button>
+                        <button onclick="extendTimer(30)" class="bg-gray-800 hover:bg-gray-700 text-xs border border-gray-700 px-3 py-2 rounded-lg font-medium transition text-indigo-400">+30 Mins (Max)</button>
+                    </div>
+
+                    <div class="flex justify-center gap-4 pt-2">
+                        <button onclick="toggleTimer()" id="timer-play-btn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-8 py-3 rounded-xl transition shadow-lg shadow-indigo-500/20 w-36">
+                            Pause
+                        </button>
+                        <button onclick="stopTimerEarly()" class="bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 font-bold px-6 py-3 rounded-xl transition w-36">
+                            Quit Session
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <div class="space-y-8">
+            
+            <section class="bg-gray-800/40 border border-gray-800 p-6 rounded-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-semibold text-gray-300">🎁 Custom Rewards</h2>
+                    <span class="text-xs text-gray-500">Limit: Max 3 with same points</span>
+                </div>
+
+                <form onsubmit="addReward(event)" class="space-y-3 mb-6">
+                    <input type="text" id="reward-name" placeholder="Reward (e.g., Play 1 game of FIFA)" required class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <div class="flex gap-2">
+                        <input type="number" id="reward-points" placeholder="Points needed (e.g., 200)" required min="50" max="5000" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm px-6 rounded-xl transition whitespace-nowrap">Create</button>
+                    </div>
+                </form>
+
+                <div id="rewards-list" class="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                    </div>
+            </section>
+
+            <section class="bg-gray-800/40 border border-gray-800 p-6 rounded-2xl">
+                <h2 class="text-lg font-semibold text-gray-300 mb-4">📊 Reflection Scoreboard</h2>
+                <div id="reflection-list" class="space-y-3 max-h-[250px] overflow-y-auto pr-1 text-sm">
+                    <p class="text-gray-500 text-center py-6">No sessions completed yet. Log your first module to see how you felt!</p>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <div id="break-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-gray-800 border-2 border-green-500 max-w-md w-full p-8 rounded-2xl text-center space-y-6">
+            <span class="text-5xl">🚶‍♂️</span>
+            <h3 class="text-2xl font-bold text-green-400">Time to Stretch!</h3>
+            <p class="text-gray-300">Your study timer is on a 5-minute break. Get up, stretch, grab some water, or look away from the screen.</p>
+            <div class="text-4xl font-mono font-bold text-white" id="break-timer">05:00</div>
+            <button onclick="skipBreak()" class="bg-gray-700 hover:bg-gray-600 text-white px-6 py-2.5 rounded-xl font-medium text-sm transition">Skip Break & Continue</button>
+        </div>
+    </div>
+
+    <div id="session-complete-modal" class="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-gray-800 border-2 border-indigo-500 max-w-md w-full p-8 rounded-2xl text-center space-y-6">
+            <span class="text-5xl">🎉</span>
+            <h3 class="text-2xl font-bold text-indigo-400">Session Completed!</h3>
+            <p class="text-gray-300">Amazing job! Before you claim your <span id="session-xp-reward" class="text-yellow-400 font-bold"></span> XP, how did studying this module feel?</p>
+            
+            <div class="grid grid-cols-4 gap-2">
+                <button onclick="selectMood('😃 Focused')" class="mood-btn border border-gray-700 hover:border-indigo-500 p-3 rounded-xl flex flex-col items-center gap-1 bg-gray-900 transition">
+                    <span class="text-2xl">😃</span>
+                    <span class="text-xs">Focused</span>
+                </button>
+                <button onclick="selectMood('😌 Easy')" class="mood-btn border border-gray-700 hover:border-indigo-500 p-3 rounded-xl flex flex-col items-center gap-1 bg-gray-900 transition">
+                    <span class="text-2xl">😌</span>
+                    <span class="text-xs">Easy</span>
+                </button>
+                <button onclick="selectMood('🤯 Hard')" class="mood-btn border border-gray-700 hover:border-indigo-500 p-3 rounded-xl flex flex-col items-center gap-1 bg-gray-900 transition">
+                    <span class="text-2xl">🤯</span>
+                    <span class="text-xs">Hard</span>
+                </button>
+                <button onclick="selectMood('🥱 Tired')" class="mood-btn border border-gray-700 hover:border-indigo-500 p-3 rounded-xl flex flex-col items-center gap-1 bg-gray-900 transition">
+                    <span class="text-2xl">🥱</span>
+                    <span class="text-xs">Tired</span>
+                </button>
+            </div>
+
+            <input type="text" id="session-notes" placeholder="Quick reflection note (optional)" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+            <button onclick="saveSessionAndClaimXP()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition">Claim XP & Save</button>
+        </div>
+    </div>
+
+    <script>
+        // Synthesizes a simple notification tone when a study session or break completes
+        function playBeep(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                if (type === 'complete') {
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.15); // E5
+                    osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.3); // G5
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.5);
+                } else if (type === 'break') {
+                    osc.frequency.setValueAtTime(440, ctx.currentTime); // A4
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.3);
+                }
+            } catch (e) {
+                console.log("Audio contexts can't play until first user interaction.");
+            }
+        }
+    </script>
+
+    <script>
+        // App State Variables
+        let currentDay = 'Today';
+        let customDate = '';
+        let totalXP = parseInt(localStorage.getItem('total_xp')) || 0;
+        let modules = JSON.parse(localStorage.getItem('modules')) || [];
+        let rewards = JSON.parse(localStorage.getItem('rewards')) || [
+            { id: 1, name: "Watch 1 episode of Netflix", points: 250, completed: false },
+            { id: 2, name: "30-minute gaming break", points: 400, completed: false }
+        ];
+        let reflections = JSON.parse(localStorage.getItem('reflections')) || [];
+
+        // Active Timer Variables
+        let timerInterval = null;
+        let timeLeft = 0; // in seconds
+        let currentActiveModuleId = null;
+        let isBreakActive = false;
+        let breakLeft = 300; // 5 minutes in seconds
+        let breakInterval = null;
+        let selectedMoodValue = '😃 Focused'; // default
+        let baseSessionMinutes = 0; // Track actual scheduled duration
+
+        // Initial render
+        updateXPDisplay();
+        loadModulesForSelectedDay();
+        renderRewards();
+        renderReflections();
+
+        // Save State helper
+        function saveState() {
+            localStorage.setItem('total_xp', totalXP);
+            localStorage.setItem('modules', JSON.stringify(modules));
+            localStorage.setItem('rewards', JSON.stringify(rewards));
+            localStorage.setItem('reflections', JSON.stringify(reflections));
+        }
+
+        function updateXPDisplay() {
+            document.getElementById('total-xp').innerText = totalXP;
+        }
+
+        // --- CALENDAR DAY TOGGLE ---
+        function setDay(day) {
+            currentDay = day;
+            document.querySelectorAll('.day-btn').forEach(btn => {
+                btn.classList.replace('bg-indigo-600', 'bg-gray-800');
+                btn.classList.replace('border-indigo-500', 'border-gray-700');
+                btn.classList.replace('text-white', 'text-gray-400');
+            });
+            
+            const activeBtn = document.getElementById(`btn-${day.toLowerCase()}`);
+            activeBtn.classList.replace('bg-gray-800', 'bg-indigo-600');
+            activeBtn.classList.replace('border-gray-700', 'border-indigo-500');
+            activeBtn.classList.replace('text-gray-400', 'text-white');
+
+            if (day === 'Custom') {
+                document.getElementById('custom-date-picker').classList.remove('hidden');
+                document.getElementById('selected-day-label').innerText = 'Selected Date';
+            } else {
+                document.getElementById('custom-date-picker').classList.add('hidden');
+                document.getElementById('selected-day-label').innerText = day;
+            }
+            loadModulesForSelectedDay();
+        }
+
+        // --- MODULE LOGIC (Max 4 Rule) ---
+        function getSelectedDayKey() {
+            if (currentDay === 'Custom') {
+                return document.getElementById('custom-date-input').value || 'custom-unselected';
+            }
+            return currentDay;
+        }
+
+        function loadModulesForSelectedDay() {
+            const key = getSelectedDayKey();
+            const container = document.getElementById('modules-container');
+            container.innerHTML = '';
+            
+            const filtered = modules.filter(m => m.day === key);
+            document.getElementById('module-count-badge').innerText = `${filtered.length} / 4`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-2 text-center text-gray-500 py-8 border border-dashed border-gray-800 rounded-xl">No modules scheduled. Enter one above to start.</div>`;
+                return;
+            }
+
+            filtered.forEach(m => {
+                const isCompleted = m.completed;
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl border flex flex-col justify-between h-36 transition duration-200 ${
+                    isCompleted ? 'bg-gray-900/50 border-emerald-500/30' : 'bg-gray-800/20 border-gray-800 hover:border-gray-700'
+                }`;
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-xs tracking-wide text-gray-500 uppercase">Module</span>
+                            <h3 class="font-bold text-white text-md ${isCompleted ? 'line-through text-gray-500' : ''}">${escapeHTML(m.name)}</h3>
+                        </div>
+                        <button onclick="deleteModule(${m.id})" class="text-gray-500 hover:text-red-400 text-xs transition">🗑️</button>
+                    </div>
+                    <div class="flex justify-between items-center mt-2">
+                        <span class="text-xs bg-indigo-950 text-indigo-400 px-2.5 py-1 rounded-md font-medium border border-indigo-500/20">${m.duration} mins</span>
+                        ${isCompleted 
+                            ? `<span class="text-emerald-400 text-xs font-semibold flex items-center gap-1">✅ Complete</span>`
+                            : `<button onclick="startSession(${m.id})" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2 rounded-lg transition">Start</button>`
+                        }
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function addModule(e) {
+            e.preventDefault();
+            const key = getSelectedDayKey();
+            if (key === 'custom-unselected') {
+                alert("Please select a valid custom date first!");
+                return;
+            }
+
+            const dayModulesCount = modules.filter(m => m.day === key).length;
+            if (dayModulesCount >= 4) {
+                alert("You can only choose as many as 4 modules per day to keep things manageable and focused!");
+                return;
+            }
+
+            const nameInput = document.getElementById('module-name');
+            const durationInput = document.getElementById('module-duration');
+
+            const newModule = {
+                id: Date.now(),
+                name: nameInput.value,
+                duration: parseInt(durationInput.value),
+                day: key,
+                completed: false
+            };
+
+            modules.push(newModule);
+            nameInput.value = '';
+            saveState();
+            loadModulesForSelectedDay();
+        }
+
+        function deleteModule(id) {
+            modules = modules.filter(m => m.id !== id);
+            saveState();
+            loadModulesForSelectedDay();
+        }
+
+        // --- DYNAMIC STUDY TIMER CONTROLS ---
+        function startSession(moduleId) {
+            const mod = modules.find(m => m.id === moduleId);
+            if (!mod) return;
+
+            currentActiveModuleId = moduleId;
+            baseSessionMinutes = mod.duration;
+            timeLeft = mod.duration * 60;
+            isBreakActive = false;
+
+            document.getElementById('active-module-title').innerText = `Focusing on: ${mod.name}`;
+            updateTimerUI();
+
+            // Reveal timer view
+            document.getElementById('timer-section').classList.remove('hidden');
+            document.getElementById('timer-section').scrollIntoView({ behavior: 'smooth' });
+
+            // Begin countdown automatically
+            startTimerCountdown();
+        }
+
+        function startTimerCountdown() {
+            clearInterval(timerInterval);
+            document.getElementById('timer-play-btn').innerText = "Pause";
+            document.getElementById('timer-play-btn').className = "bg-yellow-600 hover:bg-yellow-500 text-white font-bold px-8 py-3 rounded-xl transition w-36";
+
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateTimerUI();
+
+                    // Optional trigger for mid-way breaks or customized blocks
+                    if (timeLeft === Math.floor((baseSessionMinutes * 60) / 2)) {
+                        triggerMidpointBreak();
+                    }
+                } else {
+                    clearInterval(timerInterval);
+                    finishSessionFlow();
+                }
+            }, 1000);
+        }
+
+        function toggleTimer() {
+            if (timerInterval) {
+                // Pause action
+                clearInterval(timerInterval);
+                timerInterval = null;
+                document.getElementById('timer-play-btn').innerText = "Resume";
+                document.getElementById('timer-play-btn').className = "bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-8 py-3 rounded-xl transition w-36";
+            } else {
+                startTimerCountdown();
+            }
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            document.getElementById('timer-display').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Flexible +10 and +30 min buffers
+        function extendTimer(minutes) {
+            timeLeft += minutes * 60;
+            baseSessionMinutes += minutes; // Add to baseline session duration to calculate total XP correctly
+            updateTimerUI();
+        }
+
+        function stopTimerEarly() {
+            if (confirm("Are you sure you want to quit early? You won't earn any XP for this module session.")) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                document.getElementById('timer-section').classList.add('hidden');
+            }
+        }
+
+        // Mid-way 5-min movement break trigger
+        function triggerMidpointBreak() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            
+            playBeep('break');
+            isBreakActive = true;
+            breakLeft = 300; // reset 5 mins
+            document.getElementById('break-modal').classList.remove('hidden');
+            
+            breakInterval = setInterval(() => {
+                if (breakLeft > 0) {
+                    breakLeft--;
+                    const mins = Math.floor(breakLeft / 60);
+                    const secs = breakLeft % 60;
+                    document.getElementById('break-timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                } else {
+                    skipBreak();
+                }
+            }, 1000);
+        }
+
+        function skipBreak() {
+            clearInterval(breakInterval);
+            breakInterval = null;
+            isBreakActive = false;
+            document.getElementById('break-modal').classList.add('hidden');
+            startTimerCountdown(); // resume the main study clock
+        }
+
+        // --- SESSION COMPLETE & REFLECTION OVERLAY ---
+        function finishSessionFlow() {
+            playBeep('complete');
+            // Calculate potential XP dynamically using basic scale: 10 XP per study minute
+            const potentialXP = baseSessionMinutes * 10;
+            document.getElementById('session-xp-reward').innerText = potentialXP;
+            document.getElementById('session-complete-modal').classList.remove('hidden');
+        }
+
+        function selectMood(mood) {
+            selectedMoodValue = mood;
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.classList.replace('border-indigo-500', 'border-gray-700');
+                btn.classList.replace('bg-indigo-950/40', 'bg-gray-900');
+            });
+            event.currentTarget.classList.replace('border-gray-700', 'border-indigo-500');
+            event.currentTarget.classList.replace('bg-gray-900', 'bg-indigo-950/40');
+        }
+
+        function saveSessionAndClaimXP() {
+            const mod = modules.find(m => m.id === currentActiveModuleId);
+            if (!mod) return;
+
+            const notes = document.getElementById('session-notes').value || "Completed study session";
+            const pointsEarned = baseSessionMinutes * 10;
+
+            // Mark module complete & record reflection stats
+            mod.completed = true;
+            totalXP += pointsEarned;
+
+            reflections.unshift({
+                id: Date.now(),
+                moduleName: mod.name,
+                duration: baseSessionMinutes,
+                mood: selectedMoodValue,
+                notes: notes,
+                date: new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+            });
+
+            // Save state & hide UI
+            saveState();
+            updateXPDisplay();
+            loadModulesForSelectedDay();
+            renderReflections();
+            renderRewards(); // Refresh rewards list state to check if any unlocked
+
+            // Reset inputs & hide modals
+            document.getElementById('session-notes').value = '';
+            document.getElementById('session-complete-modal').classList.add('hidden');
+            document.getElementById('timer-section').classList.add('hidden');
+        }
+
+        // --- REWARDS MANAGEMENT ---
+        function renderRewards() {
+            const container = document.getElementById('rewards-list');
+            container.innerHTML = '';
+
+            if (rewards.length === 0) {
+                container.innerHTML = `<p class="text-gray-500 text-sm text-center py-4">No rewards created. Set custom motivators above!</p>`;
+                return;
+            }
+
+            rewards.forEach(r => {
+                const canAfford = totalXP >= r.points;
+                const containerStyles = r.completed 
+                    ? 'bg-gray-950 border-gray-800 opacity-50' 
+                    : (canAfford ? 'bg-indigo-950/30 border-indigo-500/50 shadow-md shadow-indigo-500/5' : 'bg-gray-800/10 border-gray-800');
+
+                const actionButton = r.completed
+                    ? `<span class="text-xs text-gray-500 font-semibold italic">Claimed</span>`
+                    : (canAfford 
+                        ? `<button onclick="claimReward(${r.id})" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">Unlock</button>`
+                        : `<span class="text-xs text-gray-500 font-mono">${r.points - totalXP} XP left</span>`
+                    );
+
+                const div = document.createElement('div');
+                div.className = `p-3.5 rounded-xl border flex items-center justify-between transition gap-2 ${containerStyles}`;
+                div.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-semibold ${r.completed ? 'line-through text-gray-500' : 'text-gray-100'}">${escapeHTML(r.name)}</span>
+                            ${canAfford && !r.completed ? '🎉' : ''}
+                        </div>
+                        <span class="text-xs text-yellow-400 font-bold block mt-1">${r.points} XP</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${actionButton}
+                        <button onclick="deleteReward(${r.id})" class="text-xs hover:text-red-400 opacity-50 hover:opacity-100 p-1">🗑️</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function addReward(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('reward-name');
+            const pointsInput = document.getElementById('reward-points');
+            const pointsValue = parseInt(pointsInput.value);
+
+            // Validation check: No more than 3 rewards can have the exact same amount of points
+            const dupePointsCount = rewards.filter(r => r.points === pointsValue).length;
+            if (dupePointsCount >= 3) {
+                alert("Fairness Rule: No more than 3 rewards can cost the exact same points! Choose a slightly different target value.");
+                return;
+            }
+
+            const newReward = {
+                id: Date.now(),
+                name: nameInput.value,
+                points: pointsValue,
+                completed: false
+            };
+
+            rewards.push(newReward);
+            nameInput.value = '';
+            pointsInput.value = '';
+            
+            saveState();
+            renderRewards();
+        }
+
+        function claimReward(id) {
+            const reward = rewards.find(r => r.id === id);
+            if (reward && totalXP >= reward.points) {
+                totalXP -= reward.points;
+                reward.completed = true;
+                saveState();
+                updateXPDisplay();
+                renderRewards();
+            }
+        }
+
+        function deleteReward(id) {
+            rewards = rewards.filter(r => r.id !== id);
+            saveState();
+            renderRewards();
+        }
+
+        // --- REFLECTION SCOREBOARD LIST ---
+        function renderReflections() {
+            const container = document.getElementById('reflection-list');
+            container.innerHTML = '';
+
+            if (reflections.length === 0) {
+                container.innerHTML = `<p class="text-gray-500 text-center py-6">No completed sessions logged yet.</p>`;
+                return;
+            }
+
+            reflections.forEach(ref => {
+                const card = document.createElement('div');
+                card.className = "p-3 bg-gray-900 border border-gray-800 rounded-xl space-y-2";
+                card.innerHTML = `
+                    <div class="flex justify-between items-center text-xs text-gray-500">
+                        <span>${ref.date}</span>
+                        <span class="bg-gray-800 text-indigo-400 px-2 py-0.5 rounded border border-gray-700">${ref.duration} mins</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-gray-200">${escapeHTML(ref.moduleName)}</span>
+                        <span class="text-xs bg-gray-800 px-2 py-1 rounded-full">${ref.mood}</span>
+                    </div>
+                    <p class="text-xs text-gray-400 italic">"${escapeHTML(ref.notes)}"</p>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Helper function to prevent basic cross-site scripting vulnerabilities in inline data
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+    </script>
+</body>
+</html>
